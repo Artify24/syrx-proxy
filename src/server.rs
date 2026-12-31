@@ -38,7 +38,8 @@ const MAX_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
 /// Approval parking window (1 hour) for Layer 2 `RequireApproval` decisions.
 const APPROVAL_TTL_SECONDS: u64 = 3600;
 /// Optional client header controlling enforce vs shadow monitor mode.
-const MODE_HEADER: &str = "x-aegis-mode";
+const MODE_HEADER: &str = "x-syrx-mode";
+const LEGACY_MODE_HEADER: &str = "x-aegis-mode";
 /// Response header reporting count of shadow alerts in monitor mode.
 const SHADOW_ALERTS_COUNT_HEADER: &str = "x-aegis-shadow-alerts";
 /// Response header summarizing shadow alerts in monitor mode.
@@ -97,7 +98,7 @@ fn attach_mode_headers(response: &mut Response, mode: &str, shadow_alerts: &[Str
 }
 
 fn resolve_effective_mode(headers: &HeaderMap, default_mode: &str) -> Result<&'static str, ProxyError> {
-    if let Some(raw) = headers.get(MODE_HEADER).and_then(|v| v.to_str().ok()) {
+    if let Some(raw) = headers.get(MODE_HEADER).or_else(|| headers.get(LEGACY_MODE_HEADER)).and_then(|v| v.to_str().ok()) {
         if !raw.trim().is_empty() {
             return crate::config::normalize_mode(raw).map_err(ProxyError::BadRequest);
         }
@@ -268,7 +269,7 @@ async fn chat_completions(
     let active_rules: Vec<PolicyRule> = rules_for_agent(&snapshot, &identity.agent_id);
 
     // 7. Resolve upstream target (X-Aegis-Upstream-Url SSRF-guarded -> provider -> model -> default).
-    let provider = header_str(&headers, &PROVIDER_HEADER.parse().unwrap());
+    let provider = header_str(&headers, &PROVIDER_HEADER.parse().unwrap()).or_else(|| header_str(&headers, &crate::router::upstream::LEGACY_PROVIDER_HEADER.parse().unwrap()));
     let upstream_url = header_str(&headers, &UPSTREAM_URL_HEADER.parse().unwrap());
     let auth = header_str(&headers, &axum::http::header::AUTHORIZATION);
     let target = resolve_upstream(&state.config, &request.model, provider, upstream_url)?;

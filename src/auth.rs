@@ -11,6 +11,7 @@ use crate::state::AppState;
 
 /// Header carrying the tenant API key. Never logged, never used as a cache
 /// key directly (only its SHA-256 hash is).
+pub const SYRX_KEY_HEADER: &str = "x-syrx-key";
 pub const AEGIS_KEY_HEADER: &str = "x-aegis-key";
 pub const SESSION_HEADER: &str = "x-aegis-session-id";
 pub const SWARM_HEADER: &str = "x-aegis-swarm-id";
@@ -127,12 +128,13 @@ pub fn sha256_hex(input: &str) -> String {
 /// Extract the `X-Aegis-Key` header value, or fail with 401.
 pub fn extract_aegis_key(headers: &HeaderMap) -> Result<&str, ProxyError> {
     headers
-        .get(AEGIS_KEY_HEADER)
+        .get(SYRX_KEY_HEADER)
+        .or_else(|| headers.get(AEGIS_KEY_HEADER))
         .and_then(|v| v.to_str().ok())
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .ok_or_else(|| {
-            ProxyError::Unauthorized("missing X-Aegis-Key header".to_string())
+            ProxyError::Unauthorized("missing X-Syrx-Key header".to_string())
         })
 }
 

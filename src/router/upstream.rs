@@ -27,7 +27,8 @@ const RETRYABLE_STATUSES: [u16; 4] = [429, 502, 503, 504];
 const RETRY_BACKOFF_MS: [u64; 2] = [100, 300];
 
 /// Header names understood by the proxy.
-pub const PROVIDER_HEADER: &str = "x-aegis-provider";
+pub const PROVIDER_HEADER: &str = "x-syrx-provider";
+pub const LEGACY_PROVIDER_HEADER: &str = "x-aegis-provider";
 pub const UPSTREAM_URL_HEADER: &str = "x-aegis-upstream-url";
 
 /// Resolve the upstream target for a request.
